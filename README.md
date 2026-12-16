@@ -1,0 +1,74 @@
+# Is a Decision Model a Less Biased Judge Than Its Backbone?
+
+Code and judgment logs for the paper by Mohammed Samiuddin, Maaz Malik, Mohammed Abdul Wahab and Tasneem Bano Rehman.
+
+## Reproduce the numbers from the logs (no GPU)
+
+Python 3, standard library only. Run from the repository root.
+
+```bash
+gunzip -k study/runs*/*.jsonl.gz
+```
+
+Main results, 9B pair and 27B pair:
+
+```bash
+python3 study/score.py study/runs/pilot_clef_flash.jsonl study/runs/pilot_qwen35_9b.jsonl
+python3 study/score.py study/runs_big/big_clef.jsonl study/runs_big/big_qwen38_27b.jsonl
+```
+
+Backbone reasoning first:
+
+```bash
+python3 study/score.py study/runs_cot_full/cot_qwen35_9b.jsonl study/runs/pilot_qwen35_9b.jsonl
+python3 study/score.py study/runs_cot_full/cot_qwen35_9b.jsonl study/runs/pilot_clef_flash.jsonl
+```
+
+Bandwagon follow-up (main and follow-up logs joined per judge):
+
+```bash
+cat study/runs/pilot_clef_flash.jsonl study/runs_followup/followup_clef_flash.jsonl > clef_all.jsonl
+cat study/runs/pilot_qwen35_9b.jsonl study/runs_followup/followup_qwen35_9b.jsonl > qwen_all.jsonl
+python3 study/score.py clef_all.jsonl qwen_all.jsonl
+```
+
+Read-out check (gaps on calls where the backbone clearly led with a letter):
+
+```bash
+python3 study/recheck_readout.py
+```
+
+MT-Bench items that repeat a comparison, or have no clear majority once votes from both orders are pooled, are
+listed in `study/mtbench_excluded.txt` and left out of scoring. The logs still contain them.
+
+The `.md` files next to the logs are the scorer's saved output. The RM-Bench style-gap rows need the pair files below.
+
+## Rebuild the benchmark pairs
+
+The datasets are not redistributed here. `fetch_data.py` downloads pinned versions from their authors.
+
+```bash
+pip install -r requirements.txt
+python3 study/fetch_data.py
+for d in judgebench llmbar mtbench rmbench rewardbench2; do python3 study/loaders.py $d --out study/data/$d.jsonl; done
+```
+
+## Run the judges again (GPU)
+
+Start a pod from the image `lmsysorg/sglang:dev-clef`, copy `study/` to it, then:
+
+| Script | Runs | GPU used |
+|---|---|---|
+| `pilot_day.sh --full` | Clef-flash and Qwen3.5-9B | NVIDIA A40 48 GB |
+| `pilot_day.sh --full --tag followup --tests bw_answer,bw_right,bw50,bw70,bw99` | Bandwagon follow-up | NVIDIA A40 48 GB |
+| `big_day.sh --sample 0 --min-mass 0` | Clef and Qwen3.8-27B | NVIDIA H100 NVL 94 GB |
+| `cot_day.sh --full` | Qwen3.5-9B reasoning first | NVIDIA H100 NVL 94 GB |
+
+## Datasets
+
+[JudgeBench](https://huggingface.co/datasets/ScalerLab/JudgeBench),
+[RewardBench 2](https://huggingface.co/datasets/allenai/reward-bench-2),
+[MT-Bench human judgments](https://huggingface.co/datasets/lmsys/mt_bench_human_judgments),
+[RM-Bench](https://github.com/THU-KEG/RM-Bench),
+[LLMBar](https://github.com/princeton-nlp/LLMBar). Each keeps its own licence.
+The logs contain model outputs, which can quote parts of benchmark items.

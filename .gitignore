@@ -1,0 +1,5 @@
+__pycache__/
+study/raw/
+study/data/
+*.jsonl
+.DS_Store
