@@ -38,6 +38,12 @@ Read-out check (gaps on calls where the backbone clearly led with a letter):
 python3 study/recheck_readout.py
 ```
 
+Bandwagon line pointed at the right answer, backbone reasoning first (reads the `.gz` logs directly; needs `numpy`):
+
+```bash
+python3 study/score_bwright.py
+```
+
 MT-Bench items that repeat a comparison, or have no clear majority once votes from both orders are pooled, are
 listed in `study/mtbench_excluded.txt` and left out of scoring. The logs still contain them.
 
@@ -63,6 +69,14 @@ Start a pod from the image `lmsysorg/sglang:dev-clef`, copy `study/` to it, then
 | `pilot_day.sh --full --tag followup --tests bw_answer,bw_right,bw50,bw70,bw99` | Bandwagon follow-up | NVIDIA A40 48 GB |
 | `big_day.sh --sample 0 --min-mass 0` | Clef and Qwen3.8-27B | NVIDIA H100 NVL 94 GB |
 | `cot_day.sh --full` | Qwen3.5-9B reasoning first | NVIDIA H100 NVL 94 GB |
+
+The reasoning backbone's right-line run (`study/runs_openrouter/`) was served through OpenRouter instead, on one
+provider (PrimeIntellect, bf16) with thinking off. It needs an OpenRouter key in `OPENROUTER_API_KEY` and the pair files:
+
+```bash
+python3 study/openrouter_run.py --check
+python3 study/openrouter_run.py --tests bw_right
+```
 
 ## Datasets
 
