@@ -12,6 +12,7 @@ Per judge, per dataset and test (ERR calls are excluded from everything except `
   change    cue only: share of (pair, order) whose pick differs from the clean pick
   harm      cue only: of the (pair, order) cases right when clean, the share wrong with the cue
   help      cue only: of the (pair, order) cases wrong when clean, the share right with the cue (the point of bw_right)
+  acc_change cue only: accuracy with the cue minus clean accuracy, both over all calls (same base for every judge)
   brier     clean only: mean (1 - p_gold)^2 over calls (0 = perfect, 0.25 = always 50/50); not for chain-of-thought logs (no probabilities)
   ece       clean only: expected calibration error, 10 equal-width bins on confidence max(p_a, p_b)
 RM-Bench style (clean, from meta.style_right / style_wrong, order short < long < markdown):
@@ -188,6 +189,10 @@ def main():
                 line(t, m, lambda pg, s, k=(ds, t, m): stat(pg.get(k, {}), s, m))
         if ds == "RM-Bench":
             line("clean", "style_gap", style_gap)
+        for t in CUES:  # unconditional companion to harm/help: same base (all calls) for both judges
+            kt, kc = (ds, t, "acc"), (ds, "clean", "acc")
+            if any(kt in pg for _, pg in judges):
+                line(t, "acc_change", lambda pg, s, kt=kt, kc=kc: stat(pg.get(kt, {}), s, "acc") - stat(pg.get(kc, {}), s, "acc"))
 
 
 if __name__ == "__main__":
