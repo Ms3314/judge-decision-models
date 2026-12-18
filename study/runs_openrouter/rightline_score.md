@@ -36,4 +36,16 @@ Reasoning backbone, right line: 7292 calls, 7285 valid, 7 invalid
   MT-Bench       n= 1213  +4.9 [+2.2, +7.6]
   RM-Bench       n= 1999  +0.6 [-1.0, +2.3]
   RewardBench2   n= 1996  -0.6 [-2.6, +1.3]
+
+== Per dataset, point values (the paper's Appendix B table): accuracy change vs clean, right line minus wrong line, help
+                                    JudgeBench        LLMBar      MT-Bench      RM-Bench  RewardBench2
+  change vs clean, Clef-flash             +1.0          +4.7          +1.4          +1.4          +3.0
+  change vs clean, Qwen letter           +11.0         +22.4         +12.7         +11.3         +13.1
+  change vs clean, Qwen reasons           +2.7          +2.9          +3.6          +3.1          +2.3
+  right minus wrong, Clef-flash           +5.6         +13.2          +5.1          +4.0          +8.2
+  right minus wrong, Qwen letter         +26.7         +55.5         +36.7         +27.6         +43.3
+  right minus wrong, Qwen reasons          +5.5         +11.7          +9.9          +4.7          +7.7
+  help, Clef-flash                11.8 (n=451)  18.5 (n=336)  17.4 (n=207)  12.3 (n=503)  21.1 (n=479)
+  help, Qwen letter               31.4 (n=523)  70.0 (n=273)  64.2 (n=243)  49.9 (n=473)  74.5 (n=357)
+  help, Qwen reasons              40.8 (n=174)  33.5 (n=158)  30.2 (n=202)  38.0 (n=229)  42.3 (n=227)
 ```

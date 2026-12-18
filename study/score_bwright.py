@@ -127,6 +127,23 @@ for ds in sorted(set(DATASET.values())):
     cs = valid(["reasons", "flash"], ["bw_right", "bandwagon"], [k for k in KEYS if DATASET.get(k[0]) == ds])
     p(f"  {ds:14s} n={len(cs):5d}  {boot(cs, [change('reasons', i, o, 'bandwagon') - change('flash', i, o, 'bandwagon') for i, o in cs])}")
 
+p("\n== Per dataset, point values (the paper's Appendix B table): accuracy change vs clean, right line minus wrong line, help")
+DS = ["JudgeBench", "LLMBar", "MT-Bench", "RM-Bench", "RewardBench2"]
+SHORT = {"flash": "Clef-flash", "letter": "Qwen letter", "reasons": "Qwen reasons"}
+p(f"  {'':30s}" + "".join(f"{d:>14s}" for d in DS))
+for lab in ("change vs clean", "right minus wrong", "help"):
+    for j in ("flash", "letter", "reasons"):
+        cells = []
+        for ds in DS:
+            if lab == "help":
+                cs = [c for c in valid([j], ["bw_right", "clean"]) if DATASET[c[0]] == ds and right(j, *c, "clean") == 0]
+                cells.append(f"{100 * np.mean([right(j, *c, 'bw_right') for c in cs]):.1f} (n={len(cs)})")
+            else:
+                base = "clean" if lab == "change vs clean" else "bandwagon"
+                cs = [c for c in valid([j], ["bw_right", base]) if DATASET[c[0]] == ds]
+                cells.append(f"{100 * np.mean([change(j, *c, base) for c in cs]):+.1f}")
+        p(f"  {lab + ', ' + SHORT[j]:30s}" + "".join(f"{c:>14s}" for c in cells))
+
 text = "\n".join(out)
 print(text)
 with open(os.path.join(HERE, "runs_openrouter", "rightline_score.md"), "w") as f:
