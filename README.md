@@ -86,3 +86,8 @@ python3 study/openrouter_run.py --tests bw_right
 [RM-Bench](https://github.com/THU-KEG/RM-Bench),
 [LLMBar](https://github.com/princeton-nlp/LLMBar). Each keeps its own licence.
 The logs contain model outputs, which can quote parts of benchmark items.
+
+## Licence
+
+The code is released under the MIT licence (see `LICENSE`). The judgment logs and pair files are not covered by it:
+they contain benchmark text and model outputs, and keep the licences of the datasets above and of the models that produced them.
