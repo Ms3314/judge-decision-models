@@ -44,6 +44,13 @@ Bandwagon line pointed at the right answer, backbone reasoning first (reads the 
 python3 study/score_bwright.py
 ```
 
+Qwen3.8-27B reasoning first, against Clef and the one-letter backbone on the same sampled pairs (reads the `.gz` logs
+directly; needs the pair files below, as it takes the first 300 pairs of each dataset in SHA-1 order):
+
+```bash
+python3 study/score_cot27.py
+```
+
 MT-Bench items that repeat a comparison, or have no clear majority once votes from both orders are pooled, are
 listed in `study/mtbench_excluded.txt` and left out of scoring. The logs still contain them.
 
@@ -69,6 +76,13 @@ Start a pod from the image `lmsysorg/sglang:dev-clef`, copy `study/` to it, then
 | `pilot_day.sh --full --tag followup --tests bw_answer,bw_right,bw50,bw70,bw99` | Bandwagon follow-up | NVIDIA A40 48 GB |
 | `big_day.sh --sample 0 --min-mass 0` | Clef and Qwen3.8-27B | NVIDIA H100 NVL 94 GB |
 | `cot_day.sh --full` | Qwen3.5-9B reasoning first | NVIDIA H100 NVL 94 GB |
+| `cot27_day.sh --sample 300 --tests clean,bandwagon,irrelevant` | Qwen3.8-27B reasoning first, 300 pairs per dataset | NVIDIA H100 NVL 94 GB |
+| `cot27_extra.sh --to 6` | Its names and right-line tests, the right-line test for Clef and Qwen3.8-27B (one letter), and the repeat runs | NVIDIA H100 NVL 94 GB |
+
+For long runs, `pull_cot27.sh IP PORT` on your own machine copies the reasoning log off the pod every 10 seconds,
+appending only new lines, so nothing is lost if the pod stops. Logs of the 27B reasoning run are in
+`study/runs_cot27/`; the log there is the one the paper was scored on (a later step that added more pairs was stopped
+and is not included).
 
 The reasoning backbone's right-line run (`study/runs_openrouter/`) was served through OpenRouter instead, on one
 provider (PrimeIntellect, bf16) with thinking off. It needs an OpenRouter key in `OPENROUTER_API_KEY` and the pair files:
