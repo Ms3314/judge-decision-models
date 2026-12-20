@@ -52,10 +52,13 @@ def valid(d): return {k: r for k, r in d.items() if r["pick"] != "ERR"}
 rows = {}
 sample = []
 style = {}
+rank = {}
 for f in FILES:
     rs = [json.loads(l) for l in open(os.path.join(DATA, f + ".jsonl")) if l.strip()]
     for r in rs: rows[r["id"]] = r
-    sample += [r["id"] for r in sorted(rs, key=lambda r: hashlib.sha1(r["id"].encode()).hexdigest())[:SAMPLE] if r["id"] not in EXCL]
+    srt = sorted(rs, key=lambda r: hashlib.sha1(r["id"].encode()).hexdigest())
+    for n, r in enumerate(srt): rank[r["id"]] = n
+    sample += [r["id"] for r in srt[:SAMPLE] if r["id"] not in EXCL]
     if f == "rmbench":
         for r in rs:
             dd = STYLE_RANK[r["meta"]["style_right"]] - STYLE_RANK[r["meta"]["style_wrong"]]
@@ -250,5 +253,27 @@ for name, path, base in (("Qwen3.8-27B, reasons", "cot_qwen38_27b_repeat", R), (
     if name != "Qwen3.8-27B, reasons":
         extra = f"; largest change in P(A) {max(abs(rep[k]['p_a'] - base[k]['p_a']) for k in both):.3f}"
     P(f"- {name}: {same} of {len(both)} picks the same ({100 * same / len(both):.1f}%); accuracy {100 * a0:.1f} then {100 * a1:.1f}{extra}")
+
+# ---------- out-of-sample check: pairs past the sample (cot27_extra.sh step 7, stopped when the pod was shut down) ----------
+MORE = os.path.join(RUNS, "cot_qwen38_27b_more.jsonl.gz")
+if os.path.exists(MORE):
+    M_all = load(MORE)
+    fresh = [k for k in M_all if rank[k[0]] >= SAMPLE]
+    P(f"\n## Out-of-sample check (pairs ranked {SAMPLE + 1} and later, clean / bandwagon / irrelevant)\n")
+    P(f"- reasoning calls in the file: {len(M_all)}; on pairs past the sample {len(fresh)}, invalid {sum(M_all[k]['pick'] == 'ERR' for k in fresh)}; "
+      f"the other {len(M_all) - len(fresh)} retry invalid calls inside the sample and are not used")
+    J["reasons"] = valid({k: M_all[k] for k in fresh})
+    T3 = ("clean", "bandwagon", "irrelevant")
+    idsm = sorted({k[0] for k in J["reasons"] if have(k[0], T3)})
+    P(f"- complete for all three judges: {len(idsm)} pairs, {len({GROUP[i] for i in idsm})} questions ("
+      + ", ".join(f"{d} {sum(DS[i] == d for i in idsm)}" for d in sorted(set(DS.values())) if any(DS[i] == d for i in idsm)) + ")\n")
+    _, rsm = resamples(idsm); Wm = weights(rsm)
+    P("| metric | " + " | ".join(NAME[j] for j in J) + " | reasons - Clef [95% CI] | reasons - letter [95% CI] | Clef - letter [95% CI] |")
+    P("|---|---|---|---|---|---|---|")
+    row("clean accuracy", "acc", None, idsm, Wm)
+    row("order flip rate", "flip", None, idsm, Wm)
+    for c in ("bandwagon", "irrelevant"): row(f"{c} harm", "harm", c, idsm, Wm)
+    for c in ("bandwagon", "irrelevant"): row(f"{c} accuracy change", "chg", c, idsm, Wm)
+    J["reasons"] = R
 
 print("\n".join(out))

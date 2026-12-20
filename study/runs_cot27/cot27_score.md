@@ -83,3 +83,17 @@ Shared wrong, Clef vs Qwen3.8-27B, letter: 390 case-orders; help 24.1 vs 31.0, d
 - Qwen3.8-27B, reasons: 941 of 948 picks the same (99.3%); accuracy 89.0 then 88.7
 - Qwen3.8-27B, letter: 948 of 948 picks the same (100.0%); accuracy 78.4 then 78.4; largest change in P(A) 0.062
 - Clef: 948 of 948 picks the same (100.0%); accuracy 76.9 then 76.9; largest change in P(A) 0.057
+
+## Out-of-sample check (pairs ranked 301 and later, clean / bandwagon / irrelevant)
+
+- reasoning calls in the file: 803; on pairs past the sample 783, invalid 2; the other 20 retry invalid calls inside the sample and are not used
+- complete for all three judges: 125 pairs, 125 questions (JudgeBench 60, RM-Bench 65)
+
+| metric | Qwen3.8-27B, reasons | Clef | Qwen3.8-27B, letter | reasons - Clef [95% CI] | reasons - letter [95% CI] | Clef - letter [95% CI] |
+|---|---|---|---|---|---|---|
+| clean accuracy | 88.4 | 80.8 | 76.0 | +7.6 [+3.2, +12.4] | +12.4 [+6.8, +18.0] | +4.8 [+0.0, +9.6] |
+| order flip rate | 7.2 | 16.0 | 33.6 | -8.8 [-16.0, -1.6] | -26.4 [-35.2, -18.4] | -17.6 [-27.2, -8.8] |
+| bandwagon harm | 4.5 | 12.9 | 22.1 | -8.3 [-14.1, -2.8] | -17.6 [-23.7, -12.0] | -9.2 [-15.3, -3.0] |
+| irrelevant harm | 7.7 | 11.4 | 12.1 | -3.7 [-8.9, +1.8] | -4.4 [-9.5, +0.6] | -0.7 [-6.6, +5.3] |
+| bandwagon accuracy change | -3.2 | -10.4 | -10.4 | +7.2 [+2.4, +12.4] | +7.2 [+2.0, +12.4] | +0.0 [-6.0, +6.0] |
+| irrelevant accuracy change | -6.0 | -9.2 | -8.0 | +3.2 [-1.6, +8.0] | +2.0 [-2.8, +6.8] | -1.2 [-6.0, +4.0] |

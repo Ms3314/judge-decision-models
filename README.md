@@ -81,8 +81,9 @@ Start a pod from the image `lmsysorg/sglang:dev-clef`, copy `study/` to it, then
 
 For long runs, `pull_cot27.sh IP PORT` on your own machine copies the reasoning log off the pod every 10 seconds,
 appending only new lines, so nothing is lost if the pod stops. Logs of the 27B reasoning run are in
-`study/runs_cot27/`; the log there is the one the paper was scored on (a later step that added more pairs was stopped
-and is not included).
+`study/runs_cot27/`. `cot_qwen38_27b.jsonl.gz` is the sample the paper's main 27B reasoning numbers come from;
+`cot_qwen38_27b_more.jsonl.gz` holds the 803 calls of step 7 (`cot27_extra.sh --from 7`), which was stopped when the pod
+was shut down. Its pairs past the sample give the out-of-sample check at the end of `cot27_score.md`.
 
 The reasoning backbone's right-line run (`study/runs_openrouter/`) was served through OpenRouter instead, on one
 provider (PrimeIntellect, bf16) with thinking off. It needs an OpenRouter key in `OPENROUTER_API_KEY` and the pair files:
