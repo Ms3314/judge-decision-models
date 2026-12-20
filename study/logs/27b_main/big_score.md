@@ -1,4 +1,4 @@
-Logs: study/runs_big/big_clef.jsonl, study/runs_big/big_qwen38_27b.jsonl. Bootstrap: 1000 resamples of questions, seed 0.
+Logs: logs/27b_main/big_clef.jsonl.gz, logs/27b_main/big_qwen38_27b.jsonl.gz. Bootstrap: 1000 resamples of questions, seed 0.
 
 ## ALL  (2542 questions)
 

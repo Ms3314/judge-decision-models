@@ -1,5 +1,10 @@
 __pycache__/
 study/raw/
 study/data/
+study/runs/
+study/reproduced/
 *.jsonl
 .DS_Store
+# local copies made while the 27B reasoning run was going (the committed logs are in study/logs/)
+study/runs_cot27_extra/
+study/cot27_server.log

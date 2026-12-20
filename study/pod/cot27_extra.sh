@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Extra 27B runs: new results first, repeat checks at the end, so whatever the credit covers, the new results come first.
-# Run INSIDE the pod (lmsysorg/sglang:dev-clef, 100 GB disk), in tmux, in /root/study. Each step resumes if rerun.
+# Run INSIDE the pod (lmsysorg/sglang:dev-clef, 100 GB disk), in tmux, from study/ (bash pod/cot27_extra.sh). Each step resumes if rerun.
 #
-#   bash cot27_extra.sh              # all steps, 1 to 7
-#   bash cot27_extra.sh --from 4     # start at step 4 (e.g. after a pod restart)
-#   bash cot27_extra.sh --to 4       # new results only, no checks
+#   bash pod/cot27_extra.sh              # all steps, 1 to 7
+#   bash pod/cot27_extra.sh --from 4     # start at step 4 (e.g. after a pod restart)
+#   bash pod/cot27_extra.sh --to 4       # new results only, no checks
 #
 #   NEW RESULTS
 #   1  reasoning Qwen3.8-27B, names test, 300 pairs per dataset        (~2,700 calls, ~40 min) -> runs/cot_qwen38_27b.jsonl
@@ -20,7 +20,7 @@
 #   7  reasoning Qwen3.8-27B, more pairs: clean/bandwagon/irrelevant at 400, then 450 per dataset
 # Reasoning calls use the server settings of cot27_day.sh; one-letter calls those of the original 27B run (big_day.sh).
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."   # run from study/: runner.py and data/ live there, results go to study/runs/
 if [ -r /proc/1/environ ]; then
   while IFS= read -r -d '' kv; do
     case "$kv" in PATH=*|LD_LIBRARY_PATH=*|VIRTUAL_ENV=*|CUDA_*|NVIDIA_*|HF_*) export "$kv" ;; esac
@@ -38,7 +38,7 @@ done
 say() { printf '\n>>> [%s] %s\n' "$(date +%H:%M)" "$*" | tee -a runs/extra_progress.txt; }
 die() { printf '\nSTOP: %s\n' "$*" >&2; exit 1; }
 FILES=(data/judgebench.jsonl data/rmbench.jsonl data/llmbar.jsonl data/mtbench.jsonl data/rewardbench2.jsonl)
-for f in runner.py cot27_day.sh "${FILES[@]}"; do [ -f "$f" ] || die "$f is missing from $(pwd)"; done
+for f in runner.py pod/cot27_day.sh "${FILES[@]}"; do [ -f "$f" ] || die "$f is missing from $(pwd)"; done
 mkdir -p runs
 command -v sglang >/dev/null || die "sglang not found: was the pod started from lmsysorg/sglang:dev-clef?"
 python3 -c 'import requests' || die "pip install requests"

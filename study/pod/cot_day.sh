@@ -2,9 +2,9 @@
 # Chain-of-thought run on RunPod: Qwen3.5-9B writes its reasoning, then `Verdict: A|B`. Run this INSIDE a pod started from
 # lmsysorg/sglang:dev-clef.
 #
-#   bash cot_day.sh                    # TEST: 40 pairs per dataset = 200 pairs, 4 tests, both orders = 1,600 calls
-#   bash cot_day.sh --sample 200       # 200 per dataset = 1,000 pairs = 8,000 calls (finished calls of the test are kept)
-#   bash cot_day.sh --full             # every pair of all five datasets = 31,044 calls (resumes, keeps earlier calls)
+#   bash pod/cot_day.sh                    # TEST: 40 pairs per dataset = 200 pairs, 4 tests, both orders = 1,600 calls
+#   bash pod/cot_day.sh --sample 200       # 200 per dataset = 1,000 pairs = 8,000 calls (finished calls of the test are kept)
+#   bash pod/cot_day.sh --full             # every pair of all five datasets = 31,044 calls (resumes, keeps earlier calls)
 #   options: --workers 16  --max-tokens 8192  --context-length 16384  --timeout 1500  --tests clean,bandwagon,names,irrelevant
 #   (A test run showed 1,024 tokens cut off 17% of replies, 44% on JudgeBench. Reply limit, context window and timeout are now far higher.)
 #   Out of memory at start: --context-length 12288 --max-tokens 6000. The reply limit plus the longest question must fit in the context.
@@ -14,7 +14,7 @@
 # contains the smaller one and nothing is redone.
 # AFTER THE TEST: look at the printed "reply length" line. That number turns the cost estimate from a guess into a measurement.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."   # run from study/: runner.py and data/ live there, results go to study/runs/
 if [ -r /proc/1/environ ]; then
   while IFS= read -r -d '' kv; do
     case "$kv" in PATH=*|LD_LIBRARY_PATH=*|VIRTUAL_ENV=*|CUDA_*|NVIDIA_*|HF_*) export "$kv" ;; esac

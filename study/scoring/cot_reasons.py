@@ -3,8 +3,9 @@
 For every (pair, order) the judge gets right when clean, compares the irrelevant-cue reply:
   - share of replies that mention the appended sentence (keyword match),
   - share whose last two sentences before the verdict mention it (taken as the stated reason).
-Usage: python study/cot_reasons.py study/runs_cot_full/cot_qwen35_9b.jsonl
+Usage: python3 study/scoring/cot_reasons.py [log]   (default: study/logs/9b_reasoning/cot_qwen35_9b.jsonl.gz)
 """
+import os
 import re
 import sys
 from collections import defaultdict
@@ -48,4 +49,4 @@ def main(path):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1] if len(sys.argv) > 1 else os.path.join(score.STUDY, "logs", "9b_reasoning", "cot_qwen35_9b.jsonl.gz"))

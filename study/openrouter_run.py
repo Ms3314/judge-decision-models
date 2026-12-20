@@ -8,8 +8,8 @@ study/runner.py, so score.py and the audit script read the output unchanged.
   python3 study/openrouter_run.py --tests bw_right                          # the paper's run: 3,646 pairs x 2 orders
   python3 study/openrouter_run.py --tests bw_right --max-tokens 32768 --raw-limit 0   # retry replies with no verdict
 
-The paper's log is runs_openrouter/cot_qwen35_9b_openrouter_rightline.jsonl.gz (the commands above, gzipped);
-score it with score_bwright.py. Needs study/data from fetch_data.py and the `requests` package.
+The paper's log is logs/9b_reasoning_rightline/cot_qwen35_9b_openrouter_rightline.jsonl.gz (the commands above,
+gzipped); score it with scoring/score_bwright.py. Needs study/data from fetch_data.py and the `requests` package.
 
 Wording comes from the repo's runner.py (imported, never edited): COT_PROMPT, build_view, to_original, make_pick, VERDICT.
 Resumes after a crash: finished calls in --out are skipped. Stops when the estimated spend passes --budget.
@@ -52,7 +52,7 @@ def call(requests, key, body, timeout):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tests", default="clean,bandwagon,bw_right")
-    ap.add_argument("--out", default=os.path.join(REPO_STUDY, "runs_openrouter", "cot_qwen35_9b_openrouter_rightline.jsonl"))
+    ap.add_argument("--out", default=os.path.join(REPO_STUDY, "runs", "cot_qwen35_9b_openrouter_rightline.jsonl"))
     ap.add_argument("--provider", default="primeintellect/flex,primeintellect/bf16", help="endpoint tags in order of preference, comma-separated. flex is half price; bf16 matches the A40 runs. No other provider is allowed.")
     ap.add_argument("--quant", default="bf16")
     ap.add_argument("--workers", type=int, default=8)

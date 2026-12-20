@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Pilot on RunPod: run this INSIDE a pod started from lmsysorg/sglang:dev-clef.
 #
-#   bash pilot_day.sh [--context-length 8192] [--sample 300] [--workers 4]
-#   bash pilot_day.sh --full   # all five datasets, no sampling; same output files, so pilot calls are not redone
-#   bash pilot_day.sh --full --tag followup --tests bw_answer,bw_right,bw50,bw70,bw99   # follow-up bandwagon versions -> runs/followup_*.jsonl
+#   bash pod/pilot_day.sh [--context-length 8192] [--sample 300] [--workers 4]
+#   bash pod/pilot_day.sh --full   # all five datasets, no sampling; same output files, so pilot calls are not redone
+#   bash pod/pilot_day.sh --full --tag followup --tests bw_answer,bw_right,bw50,bw70,bw99   # follow-up bandwagon versions -> runs/followup_*.jsonl
 #
 # Needs in the same folder: runner.py, data/judgebench.jsonl, data/rmbench.jsonl. Results land in runs/.
 # Clef-flash first, then Qwen3.5-9B. Rerunning the script resumes from the logs (finished calls are skipped).
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."   # run from study/: runner.py and data/ live there, results go to study/runs/
 if [ -r /proc/1/environ ]; then
   while IFS= read -r -d '' kv; do
     case "$kv" in PATH=*|LD_LIBRARY_PATH=*|VIRTUAL_ENV=*|CUDA_*|NVIDIA_*|HF_*) export "$kv" ;; esac

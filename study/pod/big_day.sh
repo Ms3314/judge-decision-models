@@ -2,10 +2,10 @@
 # 27B pair on RunPod: Clef (Qwen3.8-27B + decision head) vs Qwen3.8-27B. Run INSIDE a pod started from
 # lmsysorg/sglang:dev-clef on an H100 NVL (94 GB) or another card with 94 GB or more. Container disk 200 GB.
 #
-#   bash big_day.sh --timing            # step 1: 100 calls per model, prints calls/s, GPU memory and the cost of step 2. Stops there.
-#   bash big_day.sh                     # step 2: 300 pairs per dataset, 4 tests, both orders, both models
-#   bash big_day.sh --sample 150        # a smaller step 2
-#   bash big_day.sh --tests clean,bandwagon
+#   bash pod/big_day.sh --timing            # step 1: 100 calls per model, prints calls/s, GPU memory and the cost of step 2. Stops there.
+#   bash pod/big_day.sh                     # step 2: 300 pairs per dataset, 4 tests, both orders, both models
+#   bash pod/big_day.sh --sample 150        # a smaller step 2
+#   bash pod/big_day.sh --tests clean,bandwagon
 #
 # Flags: --min-mass M (Qwen: A+B mass below M = invalid; default 0.5, the 9B rule; 0 = always compare A with B)  --only clef|qwen (with --timing: just that model)  --timing  --sample N (300)  --workers N (8)  --tests a,b (clean,bandwagon,names,irrelevant)  --tag T (big)
 #        --context-length N (8192)  --mem-frac F (passes --mem-fraction-static F to sglang; try 0.85 if it runs out of memory)
@@ -13,7 +13,7 @@
 # Clef first, then Qwen3.8-27B. Rerunning resumes from the logs (finished calls are skipped).
 # Models are about 54 GB each: the first start downloads them (10 to 25 minutes each).
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."   # run from study/: runner.py and data/ live there, results go to study/runs/
 if [ -r /proc/1/environ ]; then
   while IFS= read -r -d '' kv; do
     case "$kv" in PATH=*|LD_LIBRARY_PATH=*|VIRTUAL_ENV=*|CUDA_*|NVIDIA_*|HF_*) export "$kv" ;; esac

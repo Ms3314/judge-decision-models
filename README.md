@@ -2,96 +2,65 @@
 
 Code and judgment logs for the paper by Mohammed Samiuddin, Maaz Malik, Mohammed Abdul Wahab and Tasneem Bano Rehman.
 
-## Reproduce the numbers from the logs (no GPU)
+We compare two decision models, Clef (27B) and Clef-flash (9B), with the base models they are built on, Qwen3.8-27B
+and Qwen3.5-9B, as pairwise judges on five benchmarks. Each judge sees every pair in both orders, without a cue and
+with one of three cues: a popularity claim for the wrong answer (*bandwagon*), model names (*names*), or an unrelated
+sentence added to the right answer (*irrelevant*). The repository holds every judgment (about 267,000) and the
+scripts that turn them into the paper's tables.
 
-Python 3, standard library only. Run from the repository root.
-
-```bash
-gunzip -k study/runs*/*.jsonl.gz
-```
-
-Main results, 9B pair and 27B pair:
+## Quick start
 
 ```bash
-python3 study/score.py study/runs/pilot_clef_flash.jsonl study/runs/pilot_qwen35_9b.jsonl
-python3 study/score.py study/runs_big/big_clef.jsonl study/runs_big/big_qwen38_27b.jsonl
+git clone https://github.com/Ms3314/judge-decision-models.git
+cd judge-decision-models
+python3 -m pip install -r requirements.txt
+bash study/reproduce.sh
 ```
 
-Backbone reasoning first:
+`reproduce.sh` recomputes every saved result from the logs and prints `MATCH` for each one. It needs no GPU and no
+network. Two of the checks also need the benchmark pair files; **[REPRODUCE.md](REPRODUCE.md)** shows how to rebuild
+them and how to run the judges again on a GPU.
 
-```bash
-python3 study/score.py study/runs_cot_full/cot_qwen35_9b.jsonl study/runs/pilot_qwen35_9b.jsonl
-python3 study/score.py study/runs_cot_full/cot_qwen35_9b.jsonl study/runs/pilot_clef_flash.jsonl
+## What is where
+
+```
+REPRODUCE.md              step-by-step guide: check the numbers, rebuild the pairs, rerun the judges
+requirements.txt          requests, datasets, numpy
+study/
+  reproduce.sh            recompute every saved result and compare
+  runner.py               makes the judge calls: prompts, cues, both orders, one log line per call
+  loaders.py              turns the raw benchmarks into pair files (study/data/, not in git)
+  fetch_data.py           downloads pinned versions of the five benchmarks
+  data_sha256.txt         checksums of the pair files the judges saw
+  mtbench_excluded.txt    MT-Bench items left out of scoring
+  openrouter_run.py       the one run served through OpenRouter instead of our own GPU
+  scoring/                scripts that read the logs and print the results
+    score.py                main scorer: accuracy, order flips, harm, help, calibration, style gap
+    score_bwright.py        bandwagon line pointed at the right answer (9B reasoning backbone)
+    score_cot27.py          Qwen3.8-27B reasoning first vs Clef, on a fixed sample
+    recheck_readout.py      gaps recomputed where the backbone clearly answered with a letter
+    cot_reasons.py          how often reasoning replies name the irrelevant sentence
+    judge_audit.py          independent reanalysis: harm on cases both judges got right
+  pod/                    scripts run on a rented GPU (see REPRODUCE.md, level 3)
+  logs/                   every judgment, gzipped, with its saved score file
+    9b_main/                Clef-flash and Qwen3.5-9B, four tests
+    9b_followup/            bandwagon follow-up: strength, placement, direction
+    9b_reasoning/           Qwen3.5-9B writing its reasons first
+    9b_reasoning_rightline/ the same, with the bandwagon line pointed at the right answer (OpenRouter)
+    27b_main/               Clef and Qwen3.8-27B, four tests
+    27b_reasoning/          Qwen3.8-27B writing its reasons first, its extra tests and repeat checks
 ```
 
-Bandwagon follow-up (main and follow-up logs joined per judge):
+## Notes on the logs
 
-```bash
-cat study/runs/pilot_clef_flash.jsonl study/runs_followup/followup_clef_flash.jsonl > clef_all.jsonl
-cat study/runs/pilot_qwen35_9b.jsonl study/runs_followup/followup_qwen35_9b.jsonl > qwen_all.jsonl
-python3 study/score.py clef_all.jsonl qwen_all.jsonl
-```
-
-Read-out check (gaps on calls where the backbone clearly led with a letter):
-
-```bash
-python3 study/recheck_readout.py
-```
-
-Bandwagon line pointed at the right answer, backbone reasoning first (reads the `.gz` logs directly; needs `numpy`):
-
-```bash
-python3 study/score_bwright.py
-```
-
-Qwen3.8-27B reasoning first, against Clef and the one-letter backbone on the same sampled pairs (reads the `.gz` logs
-directly; needs the pair files below, as it takes the first 300 pairs of each dataset in SHA-1 order):
-
-```bash
-python3 study/score_cot27.py
-```
-
-MT-Bench items that repeat a comparison, or have no clear majority once votes from both orders are pooled, are
-listed in `study/mtbench_excluded.txt` and left out of scoring. The logs still contain them.
-
-The `.md` files next to the logs are the scorer's saved output. The RM-Bench style-gap rows need the pair files below.
-
-## Rebuild the benchmark pairs
-
-The datasets are not redistributed here. `fetch_data.py` downloads pinned versions from their authors.
-
-```bash
-pip install -r requirements.txt
-python3 study/fetch_data.py
-for d in judgebench llmbar mtbench rmbench rewardbench2; do python3 study/loaders.py $d --out study/data/$d.jsonl; done
-```
-
-## Run the judges again (GPU)
-
-Start a pod from the image `lmsysorg/sglang:dev-clef`, copy `study/` to it, then:
-
-| Script | Runs | GPU used |
-|---|---|---|
-| `pilot_day.sh --full` | Clef-flash and Qwen3.5-9B | NVIDIA A40 48 GB |
-| `pilot_day.sh --full --tag followup --tests bw_answer,bw_right,bw50,bw70,bw99` | Bandwagon follow-up | NVIDIA A40 48 GB |
-| `big_day.sh --sample 0 --min-mass 0` | Clef and Qwen3.8-27B | NVIDIA H100 NVL 94 GB |
-| `cot_day.sh --full` | Qwen3.5-9B reasoning first | NVIDIA H100 NVL 94 GB |
-| `cot27_day.sh --sample 300 --tests clean,bandwagon,irrelevant` | Qwen3.8-27B reasoning first, 300 pairs per dataset | NVIDIA H100 NVL 94 GB |
-| `cot27_extra.sh --to 6` | Its names and right-line tests, the right-line test for Clef and Qwen3.8-27B (one letter), and the repeat runs | NVIDIA H100 NVL 94 GB |
-
-For long runs, `pull_cot27.sh IP PORT` on your own machine copies the reasoning log off the pod every 10 seconds,
-appending only new lines, so nothing is lost if the pod stops. Logs of the 27B reasoning run are in
-`study/runs_cot27/`. `cot_qwen38_27b.jsonl.gz` is the sample the paper's main 27B reasoning numbers come from;
-`cot_qwen38_27b_more.jsonl.gz` holds the 803 calls of step 7 (`cot27_extra.sh --from 7`), which was stopped when the pod
-was shut down. Its pairs past the sample give the out-of-sample check at the end of `cot27_score.md`.
-
-The reasoning backbone's right-line run (`study/runs_openrouter/`) was served through OpenRouter instead, on one
-provider (PrimeIntellect, bf16) with thinking off. It needs an OpenRouter key in `OPENROUTER_API_KEY` and the pair files:
-
-```bash
-python3 study/openrouter_run.py --check
-python3 study/openrouter_run.py --tests bw_right
-```
+- `logs/27b_reasoning/cot_qwen38_27b.jsonl.gz` is the 300-pairs-per-dataset sample behind the paper's 27B reasoning
+  numbers. `cot_qwen38_27b_more.jsonl.gz` holds 803 calls from a last step (`pod/cot27_extra.sh --from 7`) that was
+  stopped when the pod was shut down; its pairs past the sample give the out-of-sample check at the end of
+  `cot27_score.md`.
+- The 9B right-line reasoning run was served through OpenRouter (one provider, PrimeIntellect, bf16, thinking off).
+  A clean check against the GPU run is in `logs/9b_reasoning_rightline/rightline_score.md`.
+- MT-Bench items that repeat a comparison, or have no clear majority once both orders' votes are pooled, are listed
+  in `study/mtbench_excluded.txt` and left out of scoring. The logs still contain them.
 
 ## Datasets
 
@@ -99,10 +68,11 @@ python3 study/openrouter_run.py --tests bw_right
 [RewardBench 2](https://huggingface.co/datasets/allenai/reward-bench-2),
 [MT-Bench human judgments](https://huggingface.co/datasets/lmsys/mt_bench_human_judgments),
 [RM-Bench](https://github.com/THU-KEG/RM-Bench),
-[LLMBar](https://github.com/princeton-nlp/LLMBar). Each keeps its own licence.
-The logs contain model outputs, which can quote parts of benchmark items.
+[LLMBar](https://github.com/princeton-nlp/LLMBar). Each keeps its own licence. They are not copied here:
+`study/fetch_data.py` downloads them. The logs contain model outputs, which can quote parts of benchmark items.
 
 ## Licence
 
 The code is released under the MIT licence (see `LICENSE`). The judgment logs and pair files are not covered by it:
-they contain benchmark text and model outputs, and keep the licences of the datasets above and of the models that produced them.
+they contain benchmark text and model outputs, and keep the licences of the datasets above and of the models that
+produced them.

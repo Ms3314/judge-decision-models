@@ -1,14 +1,14 @@
 """Recheck of the one-letter read-out: flip rate and cue harm using only calls where the Qwen backbone put at least
 a given probability mass on A+B (logged as mass_ab). The same subset is used for both judges.
-Usage: python3 -B recheck_readout.py [path/to/study]"""
-import sys,random,re
-R=sys.argv[1] if len(sys.argv)>1 else __file__.rsplit('/',1)[0] if '/' in __file__ else '.'
-sys.path.insert(0,R)
+Usage: python3 study/scoring/recheck_readout.py   (reads the gzipped logs in study/logs/)"""
+import os,sys,random,re
 sys.dont_write_bytecode=True
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import score as S
-for d,cf,qf in [('runs','pilot_clef_flash','pilot_qwen35_9b'),('runs_big','big_clef','big_qwen38_27b')]:
+L=os.path.join(S.STUDY,'logs')
+for d,cf,qf in [('9b_main','pilot_clef_flash','pilot_qwen35_9b'),('27b_main','big_clef','big_qwen38_27b')]:
     print('\n#####',qf)
-    c=S.load(f'{R}/{d}/{cf}.jsonl'); q=S.load(f'{R}/{d}/{qf}.jsonl')
+    c=S.load(f'{L}/{d}/{cf}.jsonl.gz'); q=S.load(f'{L}/{d}/{qf}.jsonl.gz')
     key=lambda r:(r['id'],r['test'],r['order'])
     mass={key(r):float(re.search(r'mass_ab=([\d.]+)',r['raw'])[1]) for r in q if 'mass_ab=' in r.get('raw','')}
     print('qwen calls',len(q),'with mass',len(mass))

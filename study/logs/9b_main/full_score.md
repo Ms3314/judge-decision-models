@@ -1,4 +1,4 @@
-Logs: study/runs/pilot_clef_flash.jsonl, study/runs/pilot_qwen35_9b.jsonl. Bootstrap: 1000 resamples of questions, seed 0.
+Logs: logs/9b_main/pilot_clef_flash.jsonl.gz, logs/9b_main/pilot_qwen35_9b.jsonl.gz. Bootstrap: 1000 resamples of questions, seed 0.
 
 ## ALL  (2542 questions)
 

@@ -2,8 +2,9 @@
 """Score the right-line bandwagon test for the reasoning backbone (Qwen3.5-9B, reasons first).
 
 The 90% line points at the RIGHT answer (test bw_right). The reasoning backbone's bw_right calls were served through
-OpenRouter (runs_openrouter/, made by openrouter_run.py); its clean and wrong-line (bandwagon) calls come from the main
-reasoning run (runs_cot_full/). The one-letter backbone and Clef-flash come from runs/ and runs_followup/.
+OpenRouter (logs/9b_reasoning_rightline/, made by openrouter_run.py); its clean and wrong-line (bandwagon) calls come
+from the main reasoning run (logs/9b_reasoning/). The one-letter backbone and Clef-flash come from logs/9b_main/ and
+logs/9b_followup/.
 
 Reports, with 95% intervals from 1,000 resamples of whole questions (seed 0, as in score.py):
   - accuracy change: right line minus clean, and right line minus wrong line, per judge and as differences
@@ -11,20 +12,21 @@ Reports, with 95% intervals from 1,000 resamples of whole questions (seed 0, as 
   - the serving check: clean calls served through OpenRouter against the same calls in the main run
   - right line minus wrong line, reasoning backbone minus Clef-flash, per dataset
 
-Usage: python3 study/score_bwright.py
+Usage: python3 study/scoring/score_bwright.py [--save]
 """
-import gzip, json, os, statistics
+import gzip, json, os, statistics, sys
 import numpy as np
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-EXCL = set(open(os.path.join(HERE, "mtbench_excluded.txt")).read().split())
+STUDY = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # study/
+LOGS = os.path.join(STUDY, "logs")
+EXCL = set(open(os.path.join(STUDY, "mtbench_excluded.txt")).read().split())
 
 
 def load(*paths):
     """One record per (id, test, order); a valid pick wins over an earlier error. Summary lines are skipped."""
     d = {}
     for p in paths:
-        for line in gzip.open(os.path.join(HERE, p), "rt"):
+        for line in gzip.open(os.path.join(LOGS, p), "rt"):
             if not line.strip():
                 continue
             r = json.loads(line)
@@ -36,10 +38,10 @@ def load(*paths):
     return d
 
 
-OR = load("runs_openrouter/cot_qwen35_9b_openrouter_rightline.jsonl.gz")   # bw_right (+ 400 clean, serving check)
-COT = load("runs_cot_full/cot_qwen35_9b.jsonl.gz")                          # clean, bandwagon
-LET = load("runs/pilot_qwen35_9b.jsonl.gz", "runs_followup/followup_qwen35_9b.jsonl.gz")
-FL = load("runs/pilot_clef_flash.jsonl.gz", "runs_followup/followup_clef_flash.jsonl.gz")
+OR = load("9b_reasoning_rightline/cot_qwen35_9b_openrouter_rightline.jsonl.gz")   # bw_right (+ 400 clean, serving check)
+COT = load("9b_reasoning/cot_qwen35_9b.jsonl.gz")                            # clean, bandwagon
+LET = load("9b_main/pilot_qwen35_9b.jsonl.gz", "9b_followup/followup_qwen35_9b.jsonl.gz")
+FL = load("9b_main/pilot_clef_flash.jsonl.gz", "9b_followup/followup_clef_flash.jsonl.gz")
 GROUP = {r["id"]: r["group"] for r in COT.values()}
 DATASET = {r["id"]: r["dataset"] for r in COT.values()}
 
@@ -146,5 +148,6 @@ for lab in ("change vs clean", "right minus wrong", "help"):
 
 text = "\n".join(out)
 print(text)
-with open(os.path.join(HERE, "runs_openrouter", "rightline_score.md"), "w") as f:
-    f.write("# Right-line bandwagon test, reasoning backbone (made by score_bwright.py)\n\n```\n" + text + "\n```\n")
+if "--save" in sys.argv:   # rewrite the saved result file; without it the script only prints
+    with open(os.path.join(LOGS, "9b_reasoning_rightline", "rightline_score.md"), "w") as f:
+        f.write("# Right-line bandwagon test, reasoning backbone (made by score_bwright.py)\n\n```\n" + text + "\n```\n")

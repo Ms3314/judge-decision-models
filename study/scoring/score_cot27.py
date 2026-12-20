@@ -2,24 +2,26 @@
 
 The reasoning run covers a fixed sample: the first 300 pairs of each dataset file in sha1(id) order (runner.py --sample
 300). Calls outside it (from an early run in file order, and 81 calls served through OpenRouter) are ignored here.
-Clef and the one-letter backbone come from the full runs (runs_big/) plus their right-line runs (runs_cot27/).
+Clef and the one-letter backbone come from the full runs (logs/27b_main/) plus their right-line runs (logs/27b_reasoning/).
 Definitions follow score.py: invalid calls (ERR) are dropped, exact ties count as not right, intervals are 1,000
 resamples of whole questions (seed 0) with the same percentile rule.
 
-    python3 study/score_cot27.py > study/runs_cot27/cot27_score.md
+    python3 study/scoring/score_cot27.py > study/logs/27b_reasoning/cot27_score.md
 """
 import gzip, hashlib, json, os, random, statistics, sys
 from collections import defaultdict
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-DATA = os.path.join(HERE, "data") if os.path.isdir(os.path.join(HERE, "data")) else os.environ.get("JTJ_DATA", "")
-RUNS = os.path.join(HERE, "runs_cot27")
+STUDY = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # study/
+DATA = os.environ.get("JDM_DATA", os.path.join(STUDY, "data"))      # pair files made by loaders.py
+if not os.path.exists(os.path.join(DATA, "judgebench.jsonl")):
+    sys.exit(f"needs the pair files in {DATA} (REPRODUCE.md, step 2), or JDM_DATA=/path/to/data")
+RUNS = os.path.join(STUDY, "logs", "27b_reasoning")
 FILES = ["judgebench", "rmbench", "llmbar", "mtbench", "rewardbench2"]
 SAMPLE = 300
 TESTS4 = ("clean", "bandwagon", "names", "irrelevant")
 CUES = ("bandwagon", "names", "irrelevant")
 STYLE_RANK = {"short": 0, "long": 1, "markdown": 2}
-EXCL = set(open(os.path.join(HERE, "mtbench_excluded.txt")).read().split())
+EXCL = set(open(os.path.join(STUDY, "mtbench_excluded.txt")).read().split())
 NB = 1000
 
 
@@ -66,8 +68,8 @@ for f in FILES:
 
 R_all = load(first(os.path.join(RUNS, "cot_qwen38_27b.jsonl.gz"), os.path.join(RUNS, "cot_qwen38_27b.jsonl")))
 R = valid(R_all)
-C = valid(load(os.path.join(HERE, "runs_big", "big_clef.jsonl.gz"), first(os.path.join(RUNS, "big_clef_extra.jsonl.gz"), os.path.join(RUNS, "big_clef_extra.jsonl"))))
-L = valid(load(os.path.join(HERE, "runs_big", "big_qwen38_27b.jsonl.gz"), first(os.path.join(RUNS, "big_qwen38_27b_extra.jsonl.gz"), os.path.join(RUNS, "big_qwen38_27b_extra.jsonl"))))
+C = valid(load(os.path.join(STUDY, "logs", "27b_main", "big_clef.jsonl.gz"), first(os.path.join(RUNS, "big_clef_extra.jsonl.gz"), os.path.join(RUNS, "big_clef_extra.jsonl"))))
+L = valid(load(os.path.join(STUDY, "logs", "27b_main", "big_qwen38_27b.jsonl.gz"), first(os.path.join(RUNS, "big_qwen38_27b_extra.jsonl.gz"), os.path.join(RUNS, "big_qwen38_27b_extra.jsonl"))))
 J = {"reasons": R, "clef": C, "letter": L}
 NAME = {"reasons": "Qwen3.8-27B, reasons", "clef": "Clef", "letter": "Qwen3.8-27B, letter"}
 GROUP = {r["id"]: r["group"] for r in C.values()}

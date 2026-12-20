@@ -4,11 +4,11 @@
 # Run INSIDE a pod started from lmsysorg/sglang:dev-clef (the image used for the 27B pair), 100 GB container disk.
 # Card: H100 NVL 94 GB (the card of the 27B pair). If none is free: H200 141 GB. 80 GB cards work with --workers 32.
 #
-#   bash cot27_day.sh --timing         # step 1: 200 calls (20 pairs per dataset, clean, both orders). Prints the speed and
+#   bash pod/cot27_day.sh --timing         # step 1: 200 calls (20 pairs per dataset, clean, both orders). Prints the speed and
 #                                      #         the hours and dollars of step 2 at --price. Stops there; keep the pod.
-#   bash cot27_day.sh --full           # step 2: every pair, 4 tests, both orders, then retries replies cut off before a
+#   bash pod/cot27_day.sh --full           # step 2: every pair, 4 tests, both orders, then retries replies cut off before a
 #                                      #         verdict at 16,384 and 32,768 tokens (as in the 9B run). Resumes if stopped.
-#   bash cot27_day.sh --sample 200     # a smaller step 2 (200 pairs per dataset); a later --full keeps these calls
+#   bash pod/cot27_day.sh --sample 200     # a smaller step 2 (200 pairs per dataset); a later --full keeps these calls
 #
 # Flags: --workers N (64)  --price P (3.19, the pod's $/hr, for the estimate only)  --tests a,b (clean,bandwagon,names,irrelevant)
 #        --max-tokens N (8192, first pass)  --context-length N (36864)  --timeout S (3600)  --mem-frac F (e.g. 0.85 if out of memory)
@@ -16,7 +16,7 @@
 # Needs in the same folder: runner.py and data/{judgebench,rmbench,llmbar,mtbench,rewardbench2}.jsonl.
 # Result: runs/cot_qwen38_27b.jsonl (+ server and GPU logs in runs/). Copy runs/ back to the Mac, then TERMINATE the pod.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."   # run from study/: runner.py and data/ live there, results go to study/runs/
 if [ -r /proc/1/environ ]; then
   while IFS= read -r -d '' kv; do
     case "$kv" in PATH=*|LD_LIBRARY_PATH=*|VIRTUAL_ENV=*|CUDA_*|NVIDIA_*|HF_*) export "$kv" ;; esac
@@ -138,7 +138,7 @@ if [ "$TIMING" = 1 ]; then
     printf "step 2 (--full): %d calls, about %.1f hours at this speed, about $%.0f at $%.2f/hr\n", c, h, h * p, p;
     printf "add about 10%% for the retries of cut-off replies and the bandwagon and irrelevant prompts being longer\n" }'
   echo "The timing calls are all clean and come from JudgeBench to RewardBench 2; the full run's mix is similar."
-  echo "Do NOT terminate the pod if you want step 2 now: run  bash cot27_day.sh --full  (the model is already downloaded)."
+  echo "Do NOT terminate the pod if you want step 2 now: run  bash pod/cot27_day.sh --full  (the model is already downloaded)."
   exit 0
 fi
 

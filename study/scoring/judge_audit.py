@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Independent reanalysis of the logs at Ms3314/judge-decision-models, f34ec1e.
+"""Independent reanalysis of the logs in study/logs/ (written by an outside reviewer, adapted to this layout).
 
-Usage: python3 judge_audit.py /path/to/judge-decision-models/study
-Requires Python 3.10+ and NumPy. Use an extracted repository checkout. No network, GPU, or manual gunzip needed.
+Usage: python3 study/scoring/judge_audit.py                         (defaults: 5,000 resamples, seed 42)
+       python3 study/scoring/judge_audit.py --reps 1000 --seed 0    (the settings the paper reports)
+Requires Python 3.10+ and NumPy. No network, GPU, or manual gunzip needed.
 Figures are descriptive unless an interval is shown. Extra contrasts are exploratory.
 A "case" is an original pair in one order. All verdicts refer to original answer IDs.
 By default ties score zero as in the paper. ERR is excluded, never counted as a tie.
@@ -16,11 +17,11 @@ import re
 import numpy as np
 
 SOURCES = {
-    'F': ('runs/pilot_clef_flash', 'runs_followup/followup_clef_flash'),
-    'L': ('runs/pilot_qwen35_9b', 'runs_followup/followup_qwen35_9b'),
-    'R': ('runs_cot_full/cot_qwen35_9b',),
-    'C': ('runs_big/big_clef',),
-    'Q': ('runs_big/big_qwen38_27b',)
+    'F': ('logs/9b_main/pilot_clef_flash', 'logs/9b_followup/followup_clef_flash'),
+    'L': ('logs/9b_main/pilot_qwen35_9b', 'logs/9b_followup/followup_qwen35_9b'),
+    'R': ('logs/9b_reasoning/cot_qwen35_9b',),
+    'C': ('logs/27b_main/big_clef',),
+    'Q': ('logs/27b_main/big_qwen38_27b',)
 }
 CUES = ('bandwagon', 'names', 'irrelevant')
 EXTRAS = ('bw50', 'bw70', 'bw99', 'bw_answer', 'bw_right')
@@ -101,7 +102,7 @@ def bootstrap(groups, statistics, reps, seed, ratios):
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('study',type=Path,nargs='?',default=Path('study'))
+    ap.add_argument('study',type=Path,nargs='?',default=Path(__file__).resolve().parent.parent)
     ap.add_argument('--reps',type=int,default=5000)
     ap.add_argument('--seed',type=int,default=42)
     args=ap.parse_args()

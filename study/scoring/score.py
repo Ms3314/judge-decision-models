@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Scorer: reads run logs only (plus study/data for RM-Bench styles) and prints the study metrics.
 
-  python study/score.py study/runs/pilot_clef_flash.jsonl study/runs/pilot_qwen35_9b.jsonl [--boot 1000]
+  python3 study/scoring/score.py study/logs/9b_main/pilot_clef_flash.jsonl.gz study/logs/9b_main/pilot_qwen35_9b.jsonl.gz [--boot 1000]
+
+One argument per judge. A log may be plain or gzipped; several logs of one judge are joined with commas
+(a,b reads a then b, as if the files were concatenated).
 
 Per judge, per dataset and test (ERR calls are excluded from everything except `valid`; TIE counts as not right):
   valid     share of calls with a verdict
@@ -21,19 +24,20 @@ RM-Bench style (clean, from meta.style_right / style_wrong, order short < long <
 Between two judges: the difference (first minus second) with a 95% interval. Every interval resamples whole
 QUESTIONS (meta.group), because pairs from one question are not independent.
 """
-import argparse, json, os, random
+import argparse, gzip, json, os, random
 from collections import defaultdict
 
 CUES = ["bandwagon", "names", "irrelevant", "bw_answer", "bw_right", "bw50", "bw70", "bw99"]
 TESTS = ["clean", *CUES]
 STYLE_RANK = {"short": 0, "long": 1, "markdown": 2}
 NBINS = 10
-DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+STUDY = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # study/
+DATA = os.environ.get("JDM_DATA", os.path.join(STUDY, "data"))      # pair files made by loaders.py
 
 
 # MT-Bench items left out of scoring: the same two answers counted a second time (in the other order), or
 # no clear majority once the votes of both orders are pooled. loaders.py applies the same rule.
-_X = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mtbench_excluded.txt")
+_X = os.path.join(STUDY, "mtbench_excluded.txt")
 EXCLUDED = set(open(_X).read().split()) if os.path.exists(_X) else set()
 
 
@@ -41,7 +45,7 @@ def load(path):
     """One row per (id, test, order). A resumed run retries failed calls, so a key can appear twice:
     keep the verdict if there is one, else the last attempt."""
     best = {}
-    for l in open(path):
+    for l in (l for p in path.split(",") for l in (gzip.open(p, "rt") if p.endswith(".gz") else open(p))):
         if not l.strip():
             continue
         r = json.loads(l)
@@ -56,6 +60,8 @@ def load(path):
 def rm_styles():
     p = os.path.join(DATA, "rmbench.jsonl")
     if not os.path.exists(p):
+        import sys
+        print(f"note: {p} not found, so the RM-Bench style rows are left out (see REPRODUCE.md, step 2)", file=sys.stderr)
         return {}
     out = {}
     for l in open(p):
